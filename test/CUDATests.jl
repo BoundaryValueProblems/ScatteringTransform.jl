@@ -159,15 +159,15 @@ const cuda_available = @isdefined(CUDA) && CUDA.functional()
 
         @testset "CPU/GPU timing" begin
             sizes = [256, 2048, 16384, 131072]
-            nSamples = 5 # Number of runs we test for CPU and GPU timing.
+            nSamples = 3 # Number of runs we test for CPU and GPU timing.
+            poolBy = 3 // 2
 
             for sz in sizes
-                GC.gc()
-                CUDA.reclaim()
+                GC.gc(); CUDA.reclaim()
 
-                init = randn(Float32, sz, 1, 1)
-                sst = stFlux(size(init), 2, poolBy=3 // 2)
-                sstGPU = gpu(sst)
+                init    = randn(Float32, sz, 1, 1)
+                sst     = stFlux(size(init), 2, poolBy = poolBy)
+                sstGPU  = gpu(sst)
                 initGPU = gpu(init)
 
                 sst(init)
@@ -176,10 +176,9 @@ const cuda_available = @isdefined(CUDA) && CUDA.functional()
 
                 tCPU = minimum(@elapsed(sst(init)) for _ = 1:nSamples)
                 tGPU = minimum(@elapsed(CUDA.@sync sstGPU(initGPU)) for _ = 1:nSamples)
-                @info "size=$sz" tCPU tGPU speedup = tCPU / tGPU
+                @info "size=$sz" poolBy tCPU tGPU speedup = tCPU / tGPU
 
-                sstGPU = nothing
-                initGPU = nothing
+                sstGPU = nothing; initGPU = nothing
                 GC.gc(); CUDA.reclaim()
             end
         end

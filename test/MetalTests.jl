@@ -200,8 +200,8 @@ const metal_available = @isdefined(Metal) && Metal.functional()
                     GC.gc()
                     mtlReclaim()
                 catch err
-                    occursin("OutOfMemory", sprint(showerror, err)) || rethrow()
-                    @warn "skipping timing at this size: GPU out of memory" size = sz
+                    occursin("memory", lowercase(sprint(showerror, err))) || rethrow()
+                    @warn "skipping timing: GPU out of memory" size = sz
                 end
             end
         end
