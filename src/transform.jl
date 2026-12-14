@@ -123,10 +123,11 @@ function stFlux(inputSize::NTuple{N}, m=2; outputPool = 2, poolBy = 3//2,
         since max pool isn't defined for arbitrary arrays =#
         if i == 1
             listOfSizes[i+1] = (pooledSize..., (nFilters - 1) * listOfSizes[1][Nd+1], listOfSizes[i][Nd+2:end]...)
+            nextChannels = listOfSizes[i+1][Nd+1]   # capture the scalar, not the vector
             interstitial[3*i-1] = x -> begin
                 ax = axes(x)
                 return σ.(reshape(x[ax[1:Nd]..., ax[Nd+1][1:end-1], ax[(Nd+2):end]...],
-                    (ax[1:Nd]..., listOfSizes[i+1][Nd+1], ax[end])))
+                    (ax[1:Nd]..., nextChannels, ax[end])))
             end
         else
             listOfSizes[i+1] = (pooledSize..., (nFilters - 1),
@@ -340,10 +341,9 @@ end
 function applyScattering(c::Tuple, x, Nd, st, M)
     res = first(c)(x)
     if (typeof(first(c)) <: ConvFFT) || (typeof(first(c)) <: MonoConvFFT)
-        tmpRes = res[map(x -> Colon(), 1:Nd)..., end,
-            map(x -> Colon(), 1:ndims(res)-Nd-1)...]
+        tmpRes = res[ntuple(_ -> Colon(), Nd)..., end,
+            ntuple(_ -> Colon(), ndims(res) - Nd - 1)...]
         # return a subsampled version of the output at this layer
-        poolSizes = (st.outputPool[M+1]..., ntuple(i -> 1, ndims(tmpRes) - Nd - 2)...)
         r = RationPool(st.outputPool[M+1], nExtraDims=nPathDims(M + 1) + 1)
         if st.normalize
             tmpRes = normalize(r(real.(tmpRes)), Nd)
