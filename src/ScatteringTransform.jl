@@ -41,7 +41,7 @@ function scatteringTransform(inputSize, m=2, backend::UnionAll=stFlux; kwargs...
 end
 
 include("utilities.jl")
-export getWavelets, flatten, roll, importantCoords, batchOff, getParameters, getMeanFreq, computeLoc
+export getWavelets, flatten, roll, importantCoords, batchOff, getParameters, getMeanFreq, getPeakFreq, computeLoc
 export roll, wrap, flatten, reshapeInputs
 include("adjoints.jl")
 
