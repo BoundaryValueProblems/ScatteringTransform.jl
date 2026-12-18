@@ -41,25 +41,30 @@ function scatteringTransform(inputSize, m=2, backend::UnionAll=stFlux; kwargs...
 end
 
 include("utilities.jl")
-export getWavelets, flatten, roll, importantCoords, batchOff, getParameters, getMeanFreq, computeLoc
+export getWavelets, flatten, roll, importantCoords, batchOff, getParameters, getMeanFreq, getPeakFreq, computeLoc
 export roll, wrap, flatten, reshapeInputs
 include("adjoints.jl")
 
-for f in [:plotOriginalSignal1D, :plotZerothLayer1D, :plotFirstLayer1DSingleWavelet,
-          :gifFirstLayer1D, :plotFirstLayer1DAll, :plotFirstLayer1D,
-          :plotSecondLayer1DSpecificPath, :gifSecondLayer1DSubset,
-          :plotSecondLayer1DFixAndVary, :plotSecondLayer1D, :jointPlot1D,
-          :plotOriginalSignal2D, :plotZerothLayer2D, :plotFirstLayer2DSingleWavelet,
-          :visualizeFirstLayer2D, :plotFirstLayer2D, :plotFirstLayer2DAll,
-          :plotSecondLayer2DSingleWavelet, :visualizeSecondLayer2D, :plotSecondLayer2D]
-    @eval function $f(args...; kwargs...)
-        ext = Base.get_extension(ScatteringTransform, :ScatteringPlotsExt)
-        if isnothing(ext)
-            error("Load Plots.jl to use plotting functions: `using Plots`")
+const _PLOT_FUNCTIONS = [
+    :plotInputSignal1D, :plotZerothLayer1D, :plotFirstLayer1DSingleWavelet,
+    :gifFirstLayer1D, :plotFirstLayer1DAll, :plotFirstLayer1D,
+    :plotSecondLayer1DSpecificPath, :gifSecondLayer1DSubset,
+    :plotSecondLayer1DFixAndVary, :plotSecondLayer1D, :plotThirdLayer1D, :jointPlot1D,
+    :plotInputSignal2D, :plotZerothLayer2D, :plotFirstLayer2DSingleWavelet,
+    :visualizeFirstLayer2D, :plotFirstLayer2D, :plotFirstLayer2DAll,
+    :plotSecondLayer2DSingleWavelet, :visualizeSecondLayer2D, :plotSecondLayer2D,
+    :plotSecondLayer2DAll,
+]
+
+for f in _PLOT_FUNCTIONS
+    doc = "`$f` is implemented in the `ScatteringPlotsExt` extension; run `using Plots` to load it."
+    @eval begin
+        @doc $doc function $f(args...; kwargs...)
+            error("no method of `" * $(string(f)) * "` for these arguments. " *
+                  "If Plots.jl is not loaded, run `using Plots`.")
         end
-        getfield(ext, $(QuoteNode(f)))(args...; kwargs...)
+        export $f
     end
-    @eval export $f
 end
 
 end # end Module

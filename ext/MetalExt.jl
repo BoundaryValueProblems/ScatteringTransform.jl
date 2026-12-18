@@ -60,6 +60,7 @@ end
 function NNlib.∇meanpool!(dx::MtlArray{T,5}, dy::MtlArray{T,5}, y::MtlArray{T,5},
                           x::MtlArray{T,5}, pdims::PoolDims;
                           alpha = true, beta = false, kwargs...) where {T}
+    iszero(beta) || throw(ArgumentError("∇meanpool! on MtlArray does not support beta != 0"))
     kern = kernel_size(pdims)
     st = stride(pdims)
     dil = dilation(pdims)
@@ -86,7 +87,7 @@ function NNlib.∇meanpool!(dx::MtlArray{T,5}, dy::MtlArray{T,5}, y::MtlArray{T,
     if padded
         @views dx .= dxp[p[1].+(1:s[1]), p[3].+(1:s[2]), p[5].+(1:s[3]), :, :]
     end
-    if !iszero(alpha) && alpha != true
+    if alpha != true
         dx .*= T(alpha)
     end
     return dx

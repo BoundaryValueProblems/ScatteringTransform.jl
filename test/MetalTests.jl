@@ -159,27 +159,50 @@ const metal_available = @isdefined(Metal) && Metal.functional()
 
         @testset "CPU/GPU timing" begin
             sizes = [256, 2048, 16384, 131072]
-            nSamples = 5 # Number of runs we test for CPU and GPU timing. 
+            nSamples = 5
+
+            mtlReclaim() = isdefined(Metal, :reclaim) ? Metal.reclaim() : nothing
+
+            # GitHub's macOS runners expose a paravirtual Metal device whose 
+            # memory budget the largest size here exhausts.
+            virtualSizeCap = 16384
+            deviceName = try
+                String(Metal.device().name)
+            catch
+                ""   # can't read the device, so assume the constrained case. 
+            end
+            if isempty(deviceName) || occursin("Paravirtual", deviceName)
+                sizes = filter(<=(virtualSizeCap), sizes)
+                @info "virtualized Metal device; capping timing sweep" device = deviceName cap = virtualSizeCap
+            end
 
             for sz in sizes
-                GC.gc()
+                try
+                    GC.gc()
+                    mtlReclaim()
 
-                init = randn(Float32, sz, 1, 1)
-                sst = stFlux(size(init), 2, poolBy=3 // 2)
-                sstGPU = gpu(sst)
-                initGPU = gpu(init)
+                    init = randn(Float32, sz, 1, 1)
+                    sst = stFlux(size(init), 2, poolBy=3 // 2)
+                    sstGPU = gpu(sst)
+                    initGPU = gpu(init)
 
-                sst(init)
-                Metal.@sync sstGPU(initGPU)
-                GC.gc()
+                    sst(init)
+                    Metal.@sync sstGPU(initGPU)
+                    GC.gc()
+                    mtlReclaim()
 
-                tCPU = minimum(@elapsed(sst(init)) for _ = 1:nSamples)
-                tGPU = minimum(@elapsed(Metal.@sync sstGPU(initGPU)) for _ = 1:nSamples)
-                @info "size=$sz" tCPU tGPU speedup = tCPU / tGPU
+                    tCPU = minimum(@elapsed(sst(init)) for _ = 1:nSamples)
+                    tGPU = minimum(@elapsed(Metal.@sync sstGPU(initGPU)) for _ = 1:nSamples)
+                    @info "size=$sz" tCPU tGPU speedup = tCPU / tGPU
 
-                sstGPU = nothing
-                initGPU = nothing
-                GC.gc()
+                    sstGPU = nothing
+                    initGPU = nothing
+                    GC.gc()
+                    mtlReclaim()
+                catch err
+                    occursin("memory", lowercase(sprint(showerror, err))) || rethrow()
+                    @warn "skipping timing: GPU out of memory" size = sz
+                end
             end
         end
     end

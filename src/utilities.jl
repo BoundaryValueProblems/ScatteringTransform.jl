@@ -38,7 +38,7 @@ function getWavelets(sc::stFlux; spaceDomain=false)
     end
 end
 
-import ContinuousWavelets: getMeanFreq
+import ContinuousWavelets: getMeanFreq, getPeakFreq
 """
     getMeanFreq(sc::stFlux{1}, δt=1000)
 Get a list of the mean frequencies for the filter bank in each layer. The averaging filter is last, and gives the mean frequency of the positive frequency only. Note that `δt` gives the sampling rate for the input only, and that it decreases at each subsequent layer at the rate implied by the subsampling in `sc`.
@@ -61,15 +61,15 @@ julia> f1, f2, f3 = getMeanFreq(St);
 
 julia> f1'
 1×16 adjoint(::Vector{Float64}) with eltype Float64:
- 7.70368  54.4302  78.7967  …  315.712  338.416  6.36036
+ 7.70367  54.4302  78.7967  …  315.712  338.416  6.36036
 julia> f2'
 1×15 adjoint(::Vector{Float64}) with eltype Float64:
- 10.8253  64.1205  89.7788  …  296.729  317.265  8.94436
+ 7.70549  45.6413  63.905  …  211.213  225.831  6.36664
 ```
 """
 function getMeanFreq(sc::stFlux{1}, δt=1000)
     waves = getWavelets(sc)[1:end-1]
-    shrinkage = [size(waves[i+1], 1) / size(waves[i], 1) for i = 1:length(waves)-1]
+    shrinkage = [length(waves[i+1][1]) / length(waves[i][1]) for i = 1:length(waves)-1]
     δts = δt .* cumprod([1.0; shrinkage])
     freqs = map(getMeanFreq, waves, δts)
     return (freqs..., [zero(freqs[1][1])])
@@ -80,6 +80,21 @@ function getMeanFreq(Ŵ::Tuple, fsample=2000)
     freqs = range(0, fsample / 2, length=length(Ŵ[1]))
     return map(ŵ -> sum(abs.(ŵ) .* freqs), Ŵ) ./ eachNorm
 end
+
+
+function getPeakFreq(Ŵ::Tuple, fsample = 2000)
+    freqs = range(0, fsample / 2, length = length(Ŵ[1]))
+    return [freqs[argmax(abs2.(ŵ))] for ŵ in Ŵ]
+end
+
+function getPeakFreq(sc::stFlux{1}, δt = 1000)
+    waves = getWavelets(sc)[1:end-1]
+    shrinkage = [length(waves[i+1][1]) / length(waves[i][1]) for i = 1:length(waves)-1]
+    δts = δt .* cumprod([1.0; shrinkage])
+    freqs = map(getPeakFreq, waves, δts)
+    return (freqs..., [zero(freqs[1][1])])
+end
+
 
 """
     flatten(scatRes) -> output

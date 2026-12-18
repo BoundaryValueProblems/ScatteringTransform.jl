@@ -3,28 +3,30 @@
 
 ## 1D Plotting Functions
 ```@docs
-ScatteringPlotsExt.plotOriginalSignal1D
-ScatteringPlotsExt.plotZerothLayer1D
-ScatteringPlotsExt.plotFirstLayer1DSingleWavelet
-ScatteringPlotsExt.gifFirstLayer1D
-ScatteringPlotsExt.plotFirstLayer1DAll
-ScatteringPlotsExt.plotFirstLayer1D
-ScatteringPlotsExt.plotSecondLayer1DSpecificPath
-ScatteringPlotsExt.gifSecondLayer1DSubset
-ScatteringPlotsExt.plotSecondLayer1DFixAndVary
-ScatteringPlotsExt.plotSecondLayer1D
-ScatteringPlotsExt.jointPlot1D
+plotInputSignal1D
+plotZerothLayer1D
+plotFirstLayer1DSingleWavelet
+gifFirstLayer1D
+plotFirstLayer1DAll
+plotFirstLayer1D
+plotSecondLayer1DSpecificPath
+gifSecondLayer1DSubset
+plotSecondLayer1DFixAndVary
+plotSecondLayer1D
+plotThirdLayer1D
+jointPlot1D
 ```
 
 ## 2D Plotting Functions
 ```@docs
-ScatteringPlotsExt.plotOriginalSignal2D
-ScatteringPlotsExt.plotZerothLayer2D
-ScatteringPlotsExt.plotFirstLayer2DSingleWavelet
-ScatteringPlotsExt.visualizeFirstLayer2D
-ScatteringPlotsExt.plotFirstLayer2D
-ScatteringPlotsExt.plotFirstLayer2DAll
-ScatteringPlotsExt.plotSecondLayer2DSingleWavelet
-ScatteringPlotsExt.visualizeSecondLayer2D
-ScatteringPlotsExt.plotSecondLayer2D
+plotInputSignal2D
+plotZerothLayer2D
+plotFirstLayer2DSingleWavelet
+visualizeFirstLayer2D
+plotFirstLayer2D
+plotFirstLayer2DAll
+plotSecondLayer2DSingleWavelet
+visualizeSecondLayer2D
+plotSecondLayer2D
+plotSecondLayer2DAll
 ```

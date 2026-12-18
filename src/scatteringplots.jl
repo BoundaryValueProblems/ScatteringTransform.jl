@@ -1,8 +1,10 @@
+# =============================== 1D Input Signal ===============================
+
 """
-    plotOriginalSignal1D(f; title="Original Signal", saveTo=nothing, index=1)
-Function that plots the original signal at a specified example index. 
+    plotInputSignal1D(f; title="Input Signal", saveTo=nothing, index=1)
+Function that plots the input signal at a specified example index. 
 """
-function plotOriginalSignal1D(f; title="Original Signal", saveTo=nothing, index=1)
+function plotInputSignal1D(f; title="Input Signal", saveTo=nothing, index=1)
     plt = plot(f[:,1,index], title=title, legend=false, xlim=(0, length(f[:, 1, index])+1), color=:blue, margin=5Plots.mm, size=(720,480))
     if !isnothing(saveTo)
         mkpath(dirname(saveTo))
@@ -24,19 +26,22 @@ function plotZerothLayer1D(sf; title="Zeroth Layer", saveTo=nothing, index=1)
     return plt
 end
 
+
+# =============================== First layer ================================
+
 """
-    plotFirstLayer1DSingleWavelet(j, origLoc, origSig; title="First Layer", saveTo=nothing, index=1)
+    plotFirstLayer1DSingleWavelet(j, stOut, inputSig; title="First Layer", saveTo=nothing, index=1)
 The variable `j` specifies which wavelet results to plot from the first layer, `index` specifies which example in the batch to plot, 
-`origLoc` is the `ScatteredOut` object containing the scattering transform results, and `origSig` is the original input signal. 
+`stOut` is the `ScatteredOut` object containing the scattering transform results, and `inputSig` is the input signal. 
 It also includes heatmaps of the gradient wavelet in both the spatial and frequency domains. 
 """
-function plotFirstLayer1DSingleWavelet(j, origLoc, origSig; title="First Layer", saveTo=nothing, index=1)
-    space = plot(origLoc[1][:, j, index], xlim=(0, length(origLoc[1][:, j, index])+1), legend=false, 
+function plotFirstLayer1DSingleWavelet(j, stOut, inputSig; title="First Layer", saveTo=nothing, index=1)
+    space = plot(stOut[1][:, j, index], xlim=(0, length(stOut[1][:, j, index])+1), legend=false, 
         color=:red, title="$title - Gradient Wavelet $j - Varying Location")
-    org = plot(origSig[:,:,index], legend=false, color=:red, title="Original Signal", xlim=(0, length(origSig[:,:,index])+1))
-    ∇h = heatmap(origLoc[1][:, j, index]', xlabel="space", 
+    org = plot(inputSig[:,:,index], legend=false, color=:red, title="Input Signal", xlim=(0, length(inputSig[:,:,index])+1))
+    ∇h = heatmap(stOut[1][:, j, index]', xlabel="space", 
         yticks=false, ylabel="", title="First Layer gradient - Wavelet j=$j")
-    ∇̂h = heatmap(log.(abs.(rfft(origLoc[1][:, j, index], 1)) .^ 2)', xlabel="frequency", 
+    ∇̂h = heatmap(log.(abs.(rfft(stOut[1][:, j, index], 1)) .^ 2)', xlabel="frequency", 
         yticks=false, ylabel="", title="Log-power Frequency Domain - Wavelet j=$j")
     l = Plots.@layout [a; b{0.1h}; [b c]]
     plt = plot(space, org, ∇h, ∇̂h, layout=l, size=(1280, 720), margin=5Plots.mm)
@@ -48,16 +53,16 @@ function plotFirstLayer1DSingleWavelet(j, origLoc, origSig; title="First Layer",
 end
 
 """
-    gifFirstLayer1D(origLoc, origSig; fps=2, title="First Layer", saveTo=nothing, index=1)
+    gifFirstLayer1D(stOut, inputSig; fps=2, title="First Layer", saveTo=nothing, index=1)
 Function to create a GIF visualizing all wavelets in the first layer across space for each example in the batch. 
-The variable `origLoc` is the `ScatteredOut` object containing the scattering transform results, `index` specifies which example in the batch to plot, 
-`origSig` is the original input signal, `saveTo` specifies the file path to save the GIF, and `fps` sets the frames per second for the GIF animation. 
+The variable `stOut` is the `ScatteredOut` object containing the scattering transform results, `index` specifies which example in the batch to plot, 
+`inputSig` is the input signal, `saveTo` specifies the file path to save the GIF, and `fps` sets the frames per second for the GIF animation. 
 If `saveTo` is provided, the GIF is saved to that file path. The default `fps` is set to 2 frames per second. 
 """
-function gifFirstLayer1D(origLoc, origSig; fps=2, title="First Layer", saveTo=nothing, index=1)
+function gifFirstLayer1D(stOut, inputSig; fps=2, title="First Layer", saveTo=nothing, index=1)
     anim = Animation()
-    for j = 1:size(origLoc[1])[end-1]
-        plotFirstLayer1DSingleWavelet(j, origLoc, origSig; index=index)
+    for j = 1:size(stOut[1])[end-1]
+        plotFirstLayer1DSingleWavelet(j, stOut, inputSig; index=index)
         frame(anim)
     end
     filepath = isnothing(saveTo) ? "tmp.gif" : saveTo
@@ -66,19 +71,19 @@ function gifFirstLayer1D(origLoc, origSig; fps=2, title="First Layer", saveTo=no
 end
 
 """
-    plotFirstLayer1DAll(origLoc, origSig; title="First Layer", saveTo=nothing, index=1, cline=:darkrainbow)
-Function that plots all first layer gradient wavelets for a specific example signal `index` across space, along with the original signal. 
+    plotFirstLayer1DAll(stOut, inputSig; title="First Layer", saveTo=nothing, index=1, cline=:darkrainbow)
+Function that plots all first layer gradient wavelets for a specific example signal `index` across space, along with the input signal. 
 It also includes heatmaps of the gradient wavelets in both the spatial and frequency domains. 
-The variable `index` specifies which example in the batch to plot, `origLoc` is the `ScatteredOut` object 
-containing the scattering transform results, `origSig` is the original input signal, and `saveTo` is the file path to save the plot.
+The variable `index` specifies which example in the batch to plot, `stOut` is the `ScatteredOut` object 
+containing the scattering transform results, `inputSig` is the input signal, and `saveTo` is the file path to save the plot.
 """
-function plotFirstLayer1DAll(origLoc, origSig; title="First Layer", saveTo=nothing, index=1, cline=:darkrainbow)
-    space = plot(origLoc[1][:, :, index], line_z=(1:size(origLoc[1], 2))', xlim=(0, length(origLoc[1][:, 1, index])+1), 
+function plotFirstLayer1DAll(stOut, inputSig; title="First Layer", saveTo=nothing, index=1, cline=:darkrainbow)
+    space = plot(stOut[1][:, :, index], line_z=(1:size(stOut[1], 2))', xlim=(0, length(stOut[1][:, 1, index])+1), 
         legend=false, colorbar=true, color=cline, title="$title Gradient Wavelets")
-    org = plot(origSig[:,:,index], legend=false, color=:red, title="Original Signal", xlim=(0, length(origSig[:,:,index])+1))
-    ∇h = heatmap(origLoc[1][:, 1:end, index]', xlabel="space",
+    org = plot(inputSig[:,:,index], legend=false, color=:red, title="Input Signal", xlim=(0, length(inputSig[:,:,index])+1))
+    ∇h = heatmap(stOut[1][:, 1:end, index]', xlabel="space",
         ylabel="wavelet index", title="First Layer gradients")
-    ∇̂h = heatmap(log.(abs.(rfft(origLoc[1][:, 1:end, index], 1)) .^ 2)', xlabel="frequency",
+    ∇̂h = heatmap(log.(abs.(rfft(stOut[1][:, 1:end, index], 1)) .^ 2)', xlabel="frequency",
         ylabel="wavelet index", title="Log-power Frequency Domain")
     l = Plots.@layout [a; b{0.1h}; [b c]]
     plt = plot(space, org, ∇h, ∇̂h, layout=l, size=(1280, 720), margin=5Plots.mm)
@@ -108,49 +113,19 @@ function plotFirstLayer1D(stw, St; title="First Layer", saveTo=nothing, index=1)
 end
 
 
+# =============================== Second layer ===============================
+
 meanWave(wave) = sum(real.(range(0, stop=1, length=size(wave, 1)) .* wave), dims=1) ./ sum(real.(wave), dims=1)
 
-# As far as I can tell, this function is not used elsewhere. 
 """
-    plotSecondLayer1DOld(loc, origLoc, wave1, wave2, original=false, subsamSz=(128,85,))
-"""
-function plotSecondLayer1DOld(loc, origLoc, wave1, wave2, original=false, subsamSz=(128, 85,), c=:thermal, lastDiagFreq=true)
-    waveUsed = real.(ifftshift(irfft(wave1[:, loc[2]], subsamSz[1] * 2)))
-    l1wave = plot(waveUsed, legend=false, titlefontsize=8, title="layer 1 ($(loc[2]))")
-    annotate!(size(waveUsed, 1) * 5 / 6, maximum(waveUsed), Plots.text("freq = $(meanWave(wave1)[loc[2]])"[1:13], 5))
-    waveUsed = real.(ifftshift(irfft(wave2[:, loc[1]], subsamSz[2] * 2)))
-    l2wave = plot(waveUsed, legend=false, titlefontsize=8, title="layer 2 ($(loc[1]))")
-    annotate!(size(waveUsed, 1) * 5 / 6, maximum(waveUsed),
-        Plots.text("freq = $(meanWave(wave2)[loc[1]])"[1:13], 5))
-    if original != false
-        org = plot([original original], line_z=(1:size(origLoc[1], 2))', legend=false, colorbar=true, color=:darkrainbow) # todo: including the colorbar here is a real hack to get them to line up
-    end
-    ∇heat = heatmap(origLoc[2][:, :, loc...]', ylabel="wavelet location",
-        xlabel="space", color=c, title="second layer gradient ")
-    if lastDiagFreq
-        ∇plt = heatmap(log.(abs.(rfft(origLoc[2][:, :, loc...], 1))), xlabel="wavelet location", ylabel="frequency", color=c, title="varying location, path $(loc[2:-1:1])")
-    else
-        ∇plt = plot(origLoc[2][:, :, loc...], line_z=(28:-1:1)', legend=false, color=:cividis, title="varying location, path $(loc[2:-1:1])")
-    end
-
-    if original != false
-        l = Plots.@layout [[a; b{0.1h}; [c d]] e]
-        return plot(∇heat, org, l1wave, l2wave, ∇plt, layout=l)
-    else
-        l = Plots.@layout [[a; [b c]] d]
-        return plot(∇heat, l1wave, l2wave, ∇plt, layout=l)
-    end
-end
-
-"""
-    plotSecondLayer1DSpecificPath(stw, St, firstLayerWaveletIndex, secondLayerWaveletIndex, original; saveTo=nothing, index=1)
-`stw` is the scattered output, `St` is the scattering transform object, `firstLayerWaveletIndex` and `secondLayerWaveletIndex` specify the path to plot, `original` is the original signal, and `index` specifies 
-which example in the batch to plot. This function creates a plot showing the original signal and the scattering result for the specified path. It also displays the mean frequencies associated with the 
+    plotSecondLayer1DSpecificPath(stw, St, firstLayerWaveletIndex, secondLayerWaveletIndex, inputSig; saveTo=nothing, index=1)
+`stw` is the scattered output, `St` is the scattering transform object, `firstLayerWaveletIndex` and `secondLayerWaveletIndex` specify the path to plot, `inputSig` is the input signal, and `index` specifies 
+which example in the batch to plot. This function creates a plot showing the input signal and the scattering result for the specified path. It also displays the mean frequencies associated with the 
 selected wavelets. Finally, it displays the log-power norm of the second layer signal for the specified path. This value is used elsewhere to create heatmaps of the second layer scattering results. 
 """
-function plotSecondLayer1DSpecificPath(stw, St, firstLayerWaveletIndex, secondLayerWaveletIndex, original; saveTo=nothing, index=1)
-    # Plot of original signal. 
-    org = plot(original[:,:,index], legend=false, color=:red, title="Original Signal", xlabel="time (samples)", ylabel="amplitude", xlims=(0, length(original[:,:,index])+1))
+function plotSecondLayer1DSpecificPath(stw, St, firstLayerWaveletIndex, secondLayerWaveletIndex, inputSig; saveTo=nothing, index=1)
+    # Plot of input signal. 
+    org = plot(inputSig[:,:,index], legend=false, color=:red, title="Input Signal", xlabel="time (samples)", ylabel="amplitude", xlims=(0, length(inputSig[:,:,index])+1))
     f1, f2, f3 = getMeanFreq(St)
     
     # Plot the signal for a specific path. 
@@ -177,20 +152,20 @@ function plotSecondLayer1DSpecificPath(stw, St, firstLayerWaveletIndex, secondLa
 end
 
 """
-    gifSecondLayer1DSubset(stw, St, firstLayerWavelets, secondLayerWavelets, original; fps=2, saveTo=nothing, index=1)
+    gifSecondLayer1DSubset(stw, St, firstLayerWavelets, secondLayerWavelets, inputSig; fps=2, saveTo=nothing, index=1)
 Create a GIF visualizing the second layer scattering results for specified subsets of wavelets from the first and second layers. The variables `firstLayerWavelets` and `secondLayerWavelets` are arrays 
 containing the indices of the wavelets to be visualized from the first and second layers, respectively. For example, to visualize all the wavelets from the first layer with respect to a specific 
 wavelet from the second layer, you can set `firstLayerWavelets = 1:size(stw[1], 2)` and `secondLayerWavelets = k`, where `k` is the index of the desired second layer wavelet. Once again, the `index` 
 parameter specifies which example in the batch to plot. It defaults to the first example in the batch. If `saveTo` is not provided, the GIF is saved to "tmp.gif".
 """
-function gifSecondLayer1DSubset(stw, St, firstLayerWavelets, secondLayerWavelets, original; fps=2, saveTo=nothing, index=1)
+function gifSecondLayer1DSubset(stw, St, firstLayerWavelets, secondLayerWavelets, inputSig; fps=2, saveTo=nothing, index=1)
     anim = Animation()
     for j in firstLayerWavelets, k in secondLayerWavelets
-        plt = plotSecondLayer1DSpecificPath(stw, St, j, k, original; saveTo=nothing, index=index)
+        plt = plotSecondLayer1DSpecificPath(stw, St, j, k, inputSig; saveTo=nothing, index=index)
         frame(anim, plt)
     end
-    mkpath(dirname(saveTo))
     filepath = isnothing(saveTo) ? "tmp.gif" : saveTo
+    mkpath(dirname(filepath))
     return gif(anim, filepath, fps=fps)
 end
 
@@ -229,22 +204,18 @@ function plotSecondLayer1DFixAndVary(stw, St, firstLayerWavelets, secondLayerWav
             frame(anim, plt)
         end
     end
-    mkpath(dirname(saveTo))
     filepath = isnothing(saveTo) ? "tmp.gif" : saveTo
+    mkpath(dirname(filepath))
     return gif(anim, filepath, fps=fps)
 end
 
 """
-    plotSecondLayer1D(stw, St; saveTo=nothing, index=1, title="Second Layer results", xVals=-1, yVals=-1, logPower=true, toHeat=nothing, c=cgrad(:viridis, [0,.9]), threshold=0, linePalette=:greys, minLog=NaN, kwargs...)
-TODO fix the similarity of these names.
-xVals and yVals give the spacing of the grid, as it doesn't seem to be done
-correctly by default. xVals gives the distance from the left and the right
-as a tuple, while yVals gives the distance from the top and the bottom,
-also as a tuple. Default values are `xVals = (.037, .852), yVals = (.056, .939)`, or if you have no title, use `xVals = (.0105, .882), yVals = (.056, .939)`
-If you have no colorbar, set `xVals = (.0015, .997), yVals = (.002, .992)`
-In the case that arbitrary space has been introduced, if you have a title, use `xVals = (.037, .852), yVals = (.056, .939)`, or if you have no title, use `xVals = (.0105, .882), yVals = (.056, .939)`
+    plotSecondLayer1D(stw::ScatteredOut, St; saveTo=nothing, index=1, kwargs...)
+
+Select batch member `index` from a `ScatteredOut` and forward to the array method below,
+which does the plotting and documents every keyword.
 """
-function plotSecondLayer1D(stw::ScatteredOut, St; saveTo=nothing, index=1, title="Second Layer results", xVals=-1, yVals=-1, logPower=true, toHeat=nothing, c=cgrad(:viridis, [0,.9]), threshold=0, linePalette=:greys, minLog=NaN, kwargs...)
+function plotSecondLayer1D(stw::ScatteredOut, St; saveTo=nothing, index=1, kwargs...)
     secondLayerRes = stw[2]
     if ndims(secondLayerRes) > 3
         return plotSecondLayer1D(secondLayerRes[:, :, :, index], St; saveTo=saveTo, kwargs...)
@@ -253,7 +224,27 @@ function plotSecondLayer1D(stw::ScatteredOut, St; saveTo=nothing, index=1, title
     end
 end
 
-function plotSecondLayer1D(stw, St; saveTo=nothing, title="Second Layer results", xVals=-1, yVals=-1, logPower=true, toHeat=nothing, c=cgrad(:viridis, [0, 0.9]), threshold=0, freqsigdigits=3, linePalette=:greys, minLog=NaN, subClims=(Inf, -Inf), δt=1000, firstFreqSpacing=nothing, secondFreqSpacing=nothing, transp=true, labelRot=30, xlabel=nothing, ylabel=nothing, frameTypes=:box, miniFillAlpha=0.5, kwargs...)
+"""
+    plotSecondLayer1D(stw, St; saveTo=nothing, title="Second Layer results", logPower=true,
+                      minLog=NaN, logDecades=NaN, transp=true, kwargs...)
+
+Heatmap of the second layer over `(λ1, λ2)`, with each cell's time series inset over it.
+
+`transp=true` (the default) puts layer-2 frequency on the x-axis and layer-1 on the y-axis;
+`transp=false` swaps them. `toHeat` defaults to the per-path norm and may be supplied
+directly. `threshold` suppresses insets whose maximum falls below it.
+
+Log scaling, one of two floors at most:
+
+  - `minLog` clamps `log10(toHeat)` at an absolute value.
+  - `logDecades` clamps *relative* to the maximum, at `max/10^logDecades`. Preferable
+    when the transform was built with `normalize = false`, since coefficients then sit at
+    their natural magnitude and span many decades, so any fixed `minLog` is either below
+    all the data or swallows all of it. `logDecades = 6` is a 120 dB window.
+"""
+function plotSecondLayer1D(stw, St; saveTo=nothing, title="Second Layer results", xVals=-1, yVals=-1, logPower=true, toHeat=nothing, c=cgrad(:viridis, [0, 0.9]), threshold=0, freqsigdigits=3, linePalette=:greys, minLog=NaN, logDecades=NaN, subClims=(Inf, -Inf), δt=1000, firstFreqSpacing=nothing, secondFreqSpacing=nothing, transp=true, labelRot=30, xlabel=nothing, ylabel=nothing, frameTypes=:box, miniFillAlpha=0.5, kwargs...)
+    isnan(minLog) || isnan(logDecades) ||
+        error("set at most one of minLog (absolute floor) and logDecades (relative floor)")
     n, m = size(stw)[2:3]
     freqs = getMeanFreq(St, δt)
     freqs = map(x -> round.(x, sigdigits=freqsigdigits), freqs)[1:2]
@@ -270,7 +261,7 @@ function plotSecondLayer1D(stw, St; saveTo=nothing, title="Second Layer results"
     if secondFreqSpacing == nothing
         secondFreqSpacing = 1:n
     end
-    # transp means transpose so that the second layer frequency is along the x-axis
+    # transp means transpose so that the second layer frequency is along the x-axis. 
     if transp
         xTicksFreq = (secondFreqSpacing, freqs[2][secondFreqSpacing])
         yTicksFreq = (firstFreqSpacing, freqs[1][firstFreqSpacing])
@@ -303,6 +294,11 @@ function plotSecondLayer1D(stw, St; saveTo=nothing, title="Second Layer results"
     Δy = yVals[2] - yVals[1]
     yrange = range(yVals[1] + Δy / n - Δy / (n + 3), stop=yVals[2] - 2 * Δy / (n + 3) + Δy / n, length=n)
     if logPower
+        # Relative floor applied before the log, so it tracks the data's own scale.
+        if !isnan(logDecades)
+            top = maximum(toHeat)
+            top > 0 && (toHeat = max.(toHeat, top * 10.0^(-logDecades)))
+        end
         toHeat = log10.(toHeat)
         if !isnan(minLog)
             toHeat = max.(minLog, toHeat)
@@ -311,7 +307,7 @@ function plotSecondLayer1D(stw, St; saveTo=nothing, title="Second Layer results"
     bottom = min(minimum(toHeat), subClims[1])
     top = max(subClims[2], maximum(toHeat))
     totalRange = top - bottom
-    # Substitute given x and y labels if needed
+    # Substitute given x and y labels, if needed. 
     if isnothing(xlabel)
         xlabel = "Layer $(xInd) frequency (Hz)"
     end
@@ -345,85 +341,13 @@ function plotSecondLayer1D(stw, St; saveTo=nothing, title="Second Layer results"
 end
 
 """
-    jointPlot1DOld(thingToPlot, thingName, cSymbol, St; saveTo=nothing, sharedColorScaling=:exp, targetExample=1, δt=1000, freqigdigits=3, sharedColorbar=false, extraPlot=nothing, allPositive=false, logPower=false)
+    jointPlot1D(thingToPlot, thingName, cSymbol, St, inputSig; saveTo=nothing, sharedColorScaling=:exp, targetExample=1, δt=1000, freqigdigits=3, sharedColorbar=false, allPositive=false, logPower=false)
 Create a joint plot visualizing the zeroth, first, and second layer scattering results for a specified example. The variable `thingToPlot` is a tuple containing the scattering results for the 
 zeroth, first, and second layers, `thingName` is the title for the plot, `cSymbol` specifies the color gradient to use, and `St` is the scattering transform object. The function allows for 
 various customization options, including shared color scaling, target example selection, frequency digit rounding, and additional plotting options. In this implementation, `targetExample` is the 
-same as `index` in other functions, specifying which example in the batch to plot.
+same as `index` in other functions, specifying which example in the batch to plot. Finally, `inputSig` is the input signal to be displayed alongside the scattering results.
 """
-function jointPlot1DOld(thingToPlot, thingName, cSymbol, St; saveTo=nothing, sharedColorScaling=:exp, targetExample=1, δt=1000, freqigdigits=3, sharedColorbar=false, extraPlot=nothing, allPositive=false, logPower=false, kwargs...)
-    if sharedColorbar
-        clims = (min(minimum.(thingToPlot)...), max(maximum.(thingToPlot)...))
-        climszero = clims
-        climsfirst = clims
-        climssecond = clims
-        toHeat = [norm(thingToPlot[2][:, i, j, targetExample], Inf) for i = 1:size(thingToPlot[2], 2), j = 1:size(thingToPlot[2], 3)]
-    else
-        climszero = (min(minimum.(thingToPlot[0])...), max(maximum.(thingToPlot[0])...))
-        climsfirst = (min(minimum.(thingToPlot[1])...), max(maximum.(thingToPlot[1])...))
-        climssecond = (min(minimum.(thingToPlot[2])...), max(maximum.(thingToPlot[2])...))
-        toHeat = [norm(thingToPlot[2][:, i, j, targetExample], Inf) for i = 1:size(thingToPlot[2], 2), j = 1:size(thingToPlot[2], 3)]
-    end
-    firstLay = thingToPlot[1][:, :, targetExample]'
-    zeroLay = thingToPlot[0][:, :, targetExample]'
-    toHeat[toHeat.==0] .= -Inf    # we would like zeroes to not actually render
-    firstLay[firstLay.==0] .= -Inf # for either layer
-
-    # adjust the other parts to be log if logPower is true
-    if logPower && allPositive
-        absThing = map(x -> abs.(x), (thingToPlot[0], thingToPlot[1], thingToPlot[2]))
-        clims = (min(minimum.(absThing)...), max(maximum.(absThing)...))
-        firstLay = log10.(firstLay)
-        zeroLay = log10.(abs.(zeroLay))
-        climszero = log10.(clims)
-        climsfirst = log10.(clims)
-        climssecond = log10.(clims)
-    elseif logPower
-        error("not currently plotting log power and negative values")
-    end
-
-    if allPositive
-        c = cgrad(cSymbol, scale=sharedColorScaling)
-        cSecond = cgrad(cSymbol)
-    else
-        zeroAt = -climssecond[1] / (climssecond[2] - climssecond[1]) # set the mid color switch to zero
-        c = cgrad(cSymbol, [0, zeroAt], scale=sharedColorScaling)
-        cSecond = cgrad(cSymbol, [0, zeroAt])
-    end
-
-    # define the spatial locations as they correspond to the input
-    spaceLocs = range(1, size(St)[1], length=length(zeroLay))
-
-    p2 = plotSecondLayer(thingToPlot[2][:, :, :, targetExample], St; title="Second Layer", toHeat=toHeat, logPower=logPower, c=c, clims=climssecond, subClims=climssecond, cbar=false, xVals=(0.000, 0.993), yVals=(0.0, 0.994), xlabel="", transp=true, kwargs...)
-    freqs = getMeanFreq(St, δt)
-    freqs = map(x -> round.(x, sigdigits=freqigdigits), freqs)
-    p1 = heatmap(firstLay, c=c, title="First Layer", clims=climsfirst, cbar=false, yticks=((1:size(firstLay, 1)), ""), xticks=((1:size(firstLay, 2)), ""), bottom_margin=0Plots.px)
-    p0 = heatmap(spaceLocs, 1:1, zeroLay, c=c, xlabel="Zeroth Layer", clims=climszero, cbar=false, yticks=nothing, top_margin=0Plots.px, bottom_margin=5Plots.px)
-    colorbarOnly = scatter([0, 0], [0, 1], zcolor=[0, 3], clims=climssecond, xlims=(1, 1.1), xshowaxis=false, yshowaxis=false, label="", c=c, grid=false, framestyle=:none)
-    if extraPlot == nothing
-        # extraPlot = scatter([0,0], [0,1], legend=false, grid=false, x="Layer 2 frequency", foreground_color_subplot=:white, top_margin=-10Plots.px, showaxis=false, yticks=nothing)
-        extraPlot = plot(xlabel="Layer 2 frequency (Hz)", grid=false, xticks=(1:5, ""), showaxis=false, yticks=nothing, bottom_margin=0Plots.px, top_margin=3Plots.px)
-        # extraPlot = heatmap(zeroLay, c=c, xlabel="location\nZeroth Layer", clims=climszero, cbar=false, yticks=nothing, top_margin=-10Plots.px, bottom_margin=10Plots.px)
-    end
-    titlePlot = plot(title=thingName, grid=false, showaxis=false, xticks=nothing, yticks=nothing, bottom_margin=0Plots.px)
-    lay = Plots.@layout [o{0.00001h}; [[a b; c{0.1h} d{0.1h}] b{0.04w}]]
-    plt = plot(titlePlot, p2, p1, extraPlot, p0, colorbarOnly, layout=lay, size=(1500,1000), margin=6Plots.mm, top_margin=2Plots.mm)
-    if !isnothing(saveTo)
-        mkpath(dirname(saveTo))
-        savefig(plt, saveTo)
-    end
-    return plt
-end
-
-
-"""
-    jointPlot1D(thingToPlot, thingName, cSymbol, St, origSig; saveTo=nothing, sharedColorScaling=:exp, targetExample=1, δt=1000, freqigdigits=3, sharedColorbar=false, allPositive=false, logPower=false)
-Create a joint plot visualizing the zeroth, first, and second layer scattering results for a specified example. The variable `thingToPlot` is a tuple containing the scattering results for the 
-zeroth, first, and second layers, `thingName` is the title for the plot, `cSymbol` specifies the color gradient to use, and `St` is the scattering transform object. The function allows for 
-various customization options, including shared color scaling, target example selection, frequency digit rounding, and additional plotting options. In this implementation, `targetExample` is the 
-same as `index` in other functions, specifying which example in the batch to plot. Finally, `origSig` is the original input signal to be displayed alongside the scattering results.
-"""
-function jointPlot1D(thingToPlot, thingName, cSymbol, St, origSig; saveTo=nothing, sharedColorScaling=:exp, targetExample=1, δt=1000, freqigdigits=3, sharedColorbar=false, allPositive=false, logPower=false, kwargs...)
+function jointPlot1D(thingToPlot, thingName, cSymbol, St, inputSig; saveTo=nothing, sharedColorScaling=:exp, targetExample=1, δt=1000, freqigdigits=3, sharedColorbar=false, allPositive=false, logPower=false, kwargs...)
     if sharedColorbar
         clims = (min(minimum.(thingToPlot)...), max(maximum.(thingToPlot)...))
         climszero = clims
@@ -472,10 +396,138 @@ function jointPlot1D(thingToPlot, thingName, cSymbol, St, origSig; saveTo=nothin
     p1 = heatmap(firstLay, c=c, title="First Layer", clims=climsfirst, cbar=false, yticks=((1:size(firstLay, 1)), ""), xticks=((1:size(firstLay, 2)), ""), bottom_margin=0Plots.px, left_margin=0Plots.mm)
     p0 = heatmap(spaceLocs, 1:1, zeroLay, c=c, xlabel="Zeroth Layer", clims=climszero, cbar=false, yticks=nothing, top_margin=6Plots.mm, xguidefontsize=12, left_margin=0Plots.mm)
     colorbarOnly = scatter([0, 0], [0, 1], zcolor=[0, 3], clims=climssecond, xlims=(1, 1.1), xshowaxis=false, yshowaxis=false, label="", c=c, grid=false, framestyle=:none)
-    originalSignalPlot = plot(origSig[:,1,targetExample], xlabel="Original Signal", legend=false, xlim=(0, length(origSig[:,1,targetExample])+1), color=:blue, top_margin=6Plots.mm, xguidefontsize=12)
+    InputSignalPlot = plot(inputSig[:,1,targetExample], xlabel="Input Signal", legend=false, xlim=(0, length(inputSig[:,1,targetExample])+1), color=:blue, top_margin=6Plots.mm, xguidefontsize=12)
     titlePlot = plot(title=thingName, grid=false, showaxis=false, xticks=nothing, yticks=nothing, top_margin=0Plots.px, bottom_margin=0Plots.px)
     lay = Plots.@layout [o{0.01h}; [[a b; c{0.1h} d{0.1h}] cb{0.04w}]]
-    plt = plot(titlePlot, p2, p1, originalSignalPlot, p0, colorbarOnly, layout=lay, size=(1920,1080), margin=5Plots.mm, left_margin=10Plots.mm)
+    plt = plot(titlePlot, p2, p1, InputSignalPlot, p0, colorbarOnly, layout=lay, size=(1920,1080), margin=5Plots.mm, left_margin=10Plots.mm)
+    if !isnothing(saveTo)
+        mkpath(dirname(saveTo))
+        savefig(plt, saveTo)
+    end
+    return plt
+end
+
+
+# =============================== Third layer ===============================
+
+const _LAYER_ALIASES = Dict(
+    :layer1 => 1, :λ1 => 1, :l1 => 1,
+    :layer2 => 2, :λ2 => 2, :l2 => 2,
+    :layer3 => 3, :λ3 => 3, :l3 => 3,
+)
+
+function _layerNumber(s::Symbol)
+    haskey(_LAYER_ALIASES, s) || error("unrecognized layer `$s` in `order`; use " *
+                                       ":layer1/:λ1, :layer2/:λ2 or :layer3/:λ3")
+    return _LAYER_ALIASES[s]
+end
+
+#=  stw for the third layer is indexed (time, λ3, λ2, λ1), so layer n lives on dimension
+    5 - n. Time is dimension 1. =#
+_layerDim(n::Int) = 5 - n
+
+"""
+    plotThirdLayer1D(stw::ScatteredOut, St; saveTo=nothing, index=1, kwargs...)
+
+Select batch member `index` from a `ScatteredOut` and forward to the array method below,
+which does the plotting and documents every keyword.
+"""
+function plotThirdLayer1D(stw::ScatteredOut, St; saveTo=nothing, index=1, kwargs...)
+    thirdLayerRes = stw[3]
+    if ndims(thirdLayerRes) > 4
+        return plotThirdLayer1D(thirdLayerRes[:, :, :, :, index], St; saveTo=saveTo, kwargs...)
+    else
+        return plotThirdLayer1D(thirdLayerRes, St; saveTo=saveTo, kwargs...)
+    end
+end
+
+"""
+    plotThirdLayer1D(stw, St; saveTo=nothing, title="Third Layer results", logPower=true,
+                     minLog=NaN, logDecades=NaN, order=(:layer1, :layer2, :layer3),
+                     c=cgrad(:viridis, [0, 0.9]), δt=1000, freqsigdigits=3, kwargs...)
+
+Plot the third layer as a single seamless heatmap.
+
+The default arrangement extends `plotSecondLayer1D` with `transp=true` — layer-1 frequency
+down the rows, layer-2 frequency across the columns, one cell per `(λ1, λ2)` path — and
+fills each cell with that path's layer-3 output, layer 3 on the vertical axis and time on
+the horizontal. White rules mark cell boundaries. 
+
+`order` is `(outer rows, outer columns, inner rows)` and must be some permutation of the
+three layers; time always occupies the inner horizontal axis. The default reproduces the
+layout described above. `(:layer3, :layer2, :layer1)`, for instance, puts layer 3 on the
+outer rows and layer 1 inside each cell. Both `:layerN` and `:λN` spellings work.
+
+Log scaling, one of two floors at most:
+
+  - `minLog` clamps `log10(|coefficient|)` at an absolute value.
+  - `logDecades` clamps *relative* to the maximum, at `max/10^logDecades`. Preferable
+    when the transform was built with `normalize = false`: the third layer can span from 
+    ~1e-19 to ~1e-8, so any fixed `minLog` is either far below the data or swallows all of 
+    it, and the heatmap renders as one flat color. `logDecades = 6` is a 120 dB window.
+
+`δt` is passed to `getMeanFreq` and carries the same meaning as in `plotSecondLayer1D`.
+"""
+function plotThirdLayer1D(stw, St; saveTo=nothing, title="Third Layer results",
+    logPower=true, minLog=NaN, logDecades=NaN, order=(:layer1, :layer2, :layer3),
+    c=cgrad(:viridis, [0, 0.9]), δt=1000, freqsigdigits=3, labelRot=30,
+    gridColor=:white, gridWidth=1.5, xlabel=nothing, ylabel=nothing, kwargs...)
+
+    isnan(minLog) || isnan(logDecades) ||
+        error("set at most one of minLog (absolute floor) and logDecades (relative floor)")
+
+    length(order) == 3 || error("`order` needs three entries, got $(length(order))")
+    rowLayer, colLayer, cellLayer = map(_layerNumber, Tuple(order))
+    sort([rowLayer, colLayer, cellLayer]) == [1, 2, 3] ||
+        error("`order` must be a permutation of the three layers; got $order")
+
+    nTime = size(stw, 1)
+    nRow  = size(stw, _layerDim(rowLayer))
+    nCol  = size(stw, _layerDim(colLayer))
+    nCell = size(stw, _layerDim(cellLayer))
+
+    freqs = getMeanFreq(St, δt)
+    freqs = map(x -> round.(x, sigdigits=freqsigdigits), freqs)[1:3]
+
+    #=  Reorder to (inner rows, outer rows, time, outer columns) and flatten each pair, so
+        every outer cell is contiguous. With the default `order` this is permutedims(stw,
+        (2, 4, 1, 3)). =#
+    perm   = (_layerDim(cellLayer), _layerDim(rowLayer), 1, _layerDim(colLayer))
+    toHeat = reshape(permutedims(Float64.(stw), perm), nCell * nRow, nTime * nCol)
+
+    if logPower
+        toHeat = abs.(toHeat)
+        if !isnan(logDecades)
+            top = maximum(toHeat)
+            top > 0 && (toHeat = max.(toHeat, top * 10.0^(-logDecades)))
+        end
+        toHeat = log10.(toHeat)
+        isnan(minLog) || (toHeat = max.(minLog, toHeat))
+    end
+
+    #=  -Inf from exact zeros is intentional in this file — it leaves those cells
+        unrendered — but it must not be allowed to set the color limits. =#
+    finiteVals = filter(isfinite, toHeat)
+    clims = isempty(finiteVals) ? (0.0, 1.0) : (minimum(finiteVals), maximum(finiteVals))
+
+    isnothing(xlabel) && (xlabel = "Layer $colLayer frequency (Hz) × time")
+    isnothing(ylabel) && (ylabel = "Layer $rowLayer frequency (Hz) × Layer $cellLayer")
+
+    xTicksFreq = ([(j - 0.5) * nTime + 0.5 for j = 1:nCol], string.(freqs[colLayer][1:nCol]))
+    yTicksFreq = ([(i - 0.5) * nCell + 0.5 for i = 1:nRow], string.(freqs[rowLayer][1:nRow]))
+
+    plt = heatmap(1:(nTime*nCol), 1:(nCell*nRow), toHeat; xticks=xTicksFreq,
+        yticks=yTicksFreq, tick_direction=:out, rotation=labelRot, title=title,
+        xlabel=xlabel, ylabel=ylabel, c=c, clims=clims,
+        left_margin=5Plots.mm, bottom_margin=3Plots.mm,
+        colorbar_title=logPower ? "log10(|coefficient|)" : "coefficient",
+        size=(1600, 1000), kwargs...)
+
+    nRow > 1 && hline!(plt, [i * nCell + 0.5 for i = 1:(nRow-1)];
+        color=gridColor, linewidth=gridWidth, label="")
+    nCol > 1 && vline!(plt, [j * nTime + 0.5 for j = 1:(nCol-1)];
+        color=gridColor, linewidth=gridWidth, label="")
+
     if !isnothing(saveTo)
         mkpath(dirname(saveTo))
         savefig(plt, saveTo)
@@ -485,12 +537,14 @@ end
 
 
 
+# =============================== 2D Input Signal ===============================
+
 """
-    plotOriginalSignal2D(origSig; color=:grays, saveTo=nothing, index=1)
-Function that plots the original signal `origSig` and saves it to a desired location.  
+    plotInputSignal2D(inputSig; color=:grays, saveTo=nothing, index=1)
+Function that plots the input signal `inputSig` and saves it to a desired location.  
 """
-function plotOriginalSignal2D(origSig; color=:grays, saveTo=nothing, index=1)
-    plt = heatmap(origSig[:,:,1,index], title="Original Signal", legend=false, axis=false, color=color, colorbar=false, margin=5Plots.mm, size=(720,480))
+function plotInputSignal2D(inputSig; color=:grays, saveTo=nothing, index=1)
+    plt = heatmap(inputSig[:,:,1,index], title="Input Signal", legend=false, axis=false, color=color, colorbar=false, margin=5Plots.mm, size=(720,480))
     if !isnothing(saveTo)
         mkpath(dirname(saveTo))
         savefig(plt, saveTo)
@@ -511,16 +565,74 @@ function plotZerothLayer2D(sf; color=:grays, saveTo=nothing, index=1)
     return plt
 end
 
+#=
+    _channelScales(nChan, nchannel, which)
+Number of scales given `nChan` channels in `nchannel`-sized groups.
+
+`nchannel = 3` is the monogenic triple whose components the plots label `1`, `i` and `j`
+— what `Monotype = GaussianLP()` produces. A bank with some other grouping needs the
+keyword set, and gets told so rather than hitting `InexactError` inside `Int`.
+=#
+function _channelScales(nChan::Int, nchannel::Int, which::AbstractString)
+    nChan % nchannel == 0 || error("$which has $nChan channels, which is not a multiple " *
+        "of nchannel=$nchannel; pass the right grouping for this filter bank " *
+        "(nchannel=3 is the monogenic 1/i/j triple)")
+    return nChan ÷ nchannel
+end
+
+
+# =============================== First layer ================================
+
 """
-    plotFirstLayer2DSingleWavelet(j, sf, origSig; color=:grays, saveTo=nothing, index=1)
-The variable `j` specifies which wavelet results to plot from the first layer, `index` specifies which example in the batch to plot, 
-`sf` is the `ScatteredOut` object containing the scattering transform results, and `origSig` is the original input signal. 
+    visualizeFirstLayer2D(sf; color=:grays, index=1, clims=nothing, colorScaling=false,
+                          nchannel=3, kwargs...)
+
+Grid of heatmaps of every first-layer channel for batch member `index`: one row per
+scale, one column per channel component (`1`, `i`, `j` for a monogenic bank).
+
+`colorScaling=true` applies one set of color limits to every panel, so brightness is
+comparable across scales; `clims` supplies them, otherwise they are taken from the layer.
+With `colorScaling=false` each panel autoscales independently, which shows faint
+high-scale structure at the cost of cross-panel comparability.
+
+Returns the plot without saving. `kwargs...` reach the final `plot` call, which is how
+[`plotFirstLayer2D`](@ref) adds its title and size.
 """
-function plotFirstLayer2DSingleWavelet(j, sf, origSig; color=:grays, saveTo=nothing, index=1)
-    space = heatmap(sf[1][:,:,j,index], title="First Layer - Gradient Wavelet $j", legend=false, axis=false, color=color)
-    orig = heatmap(origSig[:,:,1,index], title="Original Signal", legend=false, axis=false, color=color)
-    l = Plots.@layout [a b]
-    plt = plot(space, orig, layout=l, size=(1280, 720), margin=5Plots.mm)
+function visualizeFirstLayer2D(sf; color=:grays, index=1, clims=nothing,
+    colorScaling=false, nchannel=3, kwargs...)
+
+    scale = _channelScales(size(sf[1], 3), nchannel, "the first layer")
+    clims = isnothing(clims) ? (minimum(sf[1][:, :, :, index]),
+                                maximum(sf[1][:, :, :, index])) : clims
+
+    plots = []
+    for scal = 1:scale, j = 1:nchannel
+        o = sf[1][:, :, j + nchannel * (scal - 1), index]
+        # Column headings on the top row only, scale number down the left column.
+        attrs = Dict{Symbol,Any}(:color => color, :colorbar => false, :axis => false,
+                                 :legend => false)
+        scal == 1 && (attrs[:title] = ("1", "i", "j")[min(j, 3)])
+        j == 1 && (attrs[:ylabel] = string(scal))
+        colorScaling && (attrs[:clims] = clims)
+        push!(plots, heatmap(o; attrs...))
+    end
+    finalAttrs = Dict{Symbol,Any}(:layout => (scale, nchannel), :size => (540, 1080))
+    merge!(finalAttrs, Dict(kwargs))
+    return plot(plots...; finalAttrs...)
+end
+
+"""
+    plotFirstLayer2D(sf; color=:grays, saveTo=nothing, index=1, clims=nothing,
+                     colorScaling=true, nchannel=3)
+
+[`visualizeFirstLayer2D`](@ref) with a title, a wider aspect, and saving.
+"""
+function plotFirstLayer2D(sf; color=:grays, saveTo=nothing, index=1, clims=nothing,
+    colorScaling=true, nchannel=3)
+
+    plt = visualizeFirstLayer2D(sf; color=color, index=index, clims=clims,
+        colorScaling=colorScaling, nchannel=nchannel,
+        plot_title="First Layer", size=(1080, 960), margin=5Plots.mm)
     if !isnothing(saveTo)
         mkpath(dirname(saveTo))
         savefig(plt, saveTo)
@@ -529,104 +641,27 @@ function plotFirstLayer2DSingleWavelet(j, sf, origSig; color=:grays, saveTo=noth
 end
 
 """
-        visualizeFirstLayer2D(sf; color=:grays, index=1) 
-Helper function that creates a grid of heatmaps visualizing all the first layer gradient wavelets across space for a specified example index. 
-The variable `sf` is the `ScatteredOut` object containing the scattering transform results, `index` specifies which example in the batch to plot, and 
-`color` sets the color gradient for the heatmaps. The function organizes the heatmaps in a grid format, where each row corresponds to a different 
-scale of the wavelets, and each column corresponds to a different channel (e.g., real and imaginary parts).
+    plotFirstLayer2DAll(sf, inputSig; saveTo=nothing, index=1, color=:grays,
+                        colorScaling=false, nchannel=3)
+
+The first-layer grid beside the input signal. With `colorScaling=true` the limits span 
+both the layer coefficients and the input, so the two halves are directly comparable. 
 """
-function visualizeFirstLayer2D(sf; color=:grays, index=1, clims=nothing, colorScaling=false)
-    nchannel = 3
-    scale = Int(size(sf[1], 3) / nchannel)
+function plotFirstLayer2DAll(sf, inputSig; saveTo=nothing, index=1, color=:grays,
+    colorScaling=false, nchannel=3)
 
-    clims = isnothing(clims) ? (minimum(sf[1][:,:,:,index]), maximum(sf[1][:,:,:,index])) : clims
+    clims = (min(minimum(sf[1][:, :, :, index]), minimum(inputSig[:, :, 1, index])),
+             max(maximum(sf[1][:, :, :, index]), maximum(inputSig[:, :, 1, index])))
 
-    plots = []
-    for scal = 1:scale
-        o1 = sf[1][:,:,1 + 3*(scal-1), index]
-        o2 = sf[1][:,:,2 + 3*(scal-1), index]
-        o3 = sf[1][:,:,3 + 3*(scal-1), index]
-        if colorScaling
-            if scal == 1
-                push!(plots, heatmap(o1, color=color, colorbar=false, axis=false, legend=false, ylabel=string(scal), title="1", clims=clims))
-                push!(plots, heatmap(o2, color=color, colorbar=false, axis=false, legend=false, title="i", clims=clims))
-                push!(plots, heatmap(o3, color=color, colorbar=false, axis=false, legend=false, title="j", clims=clims))
-            else
-                push!(plots, heatmap(o1, color=color, colorbar=false, axis=false, legend=false, ylabel=string(scal), clims=clims))
-                push!(plots, heatmap(o2, color=color, colorbar=false, axis=false, legend=false, clims=clims))
-                push!(plots, heatmap(o3, color=color, colorbar=false, axis=false, legend=false, clims=clims))
-            end
-        else
-            if scal == 1
-                push!(plots, heatmap(o1, color=color, colorbar=false, axis=false, legend=false, ylabel=string(scal), title="1"))
-                push!(plots, heatmap(o2, color=color, colorbar=false, axis=false, legend=false, title="i"))
-                push!(plots, heatmap(o3, color=color, colorbar=false, axis=false, legend=false, title="j"))
-            else
-                push!(plots, heatmap(o1, color=color, colorbar=false, axis=false, legend=false, ylabel=string(scal)))
-                push!(plots, heatmap(o2, color=color, colorbar=false, axis=false, legend=false))
-                push!(plots, heatmap(o3, color=color, colorbar=false, axis=false, legend=false))
-            end
-        end
-    end
-    return plot(plots..., layout=(scale, nchannel), size=(540, 1080))
-end
+    space = visualizeFirstLayer2D(sf; color=color, index=index, nchannel=nchannel,
+        clims=colorScaling ? clims : nothing, colorScaling=colorScaling)
+    inputAttrs = Dict{Symbol,Any}(:title => "Input Signal", :legend => false,
+                                  :axis => false, :color => color, :colorbar => false)
+    colorScaling && (inputAttrs[:clims] = clims)
+    inputPlot = heatmap(inputSig[:, :, 1, index]; inputAttrs...)
 
-"""
-    plotFirstLayer2D(sf; color=:grays, saveTo=nothing, index=1)
-Function that creates a heatmap of the first layer scattering transform results at a specified example index. 
-The variable `sf` is the scattered output, `saveTo` is the file path to save the plot, and `index` specifies which example in the batch to plot.
-The user can also specify the color gradient for the heatmap using the `color` argument. 
-"""
-function plotFirstLayer2D(sf; color=:grays, saveTo=nothing, index=1)
-    nchannel = 3
-    scale = Int(size(sf[1], 3) / nchannel)
-    clims = (minimum(sf[1][:,:,:,index]), maximum(sf[1][:,:,:,index]))
-
-    plots = []
-    for scal = 1:scale
-        o1 = sf[1][:,:,1 + 3*(scal-1), index]
-        o2 = sf[1][:,:,2 + 3*(scal-1), index]
-        o3 = sf[1][:,:,3 + 3*(scal-1), index]
-        if scal == 1
-            push!(plots, heatmap(o1, color=color, colorbar=false, axis=false, legend=false, ylabel=string(scal), title="1", clims=clims))
-            push!(plots, heatmap(o2, color=color, colorbar=false, axis=false, legend=false, title="i", clims=clims))
-            push!(plots, heatmap(o3, color=color, colorbar=false, axis=false, legend=false, title="j", clims=clims))
-        else
-            push!(plots, heatmap(o1, color=color, colorbar=false, axis=false, legend=false, ylabel=string(scal), clims=clims))
-            push!(plots, heatmap(o2, color=color, colorbar=false, axis=false, legend=false, clims=clims))
-            push!(plots, heatmap(o3, color=color, colorbar=false, axis=false, legend=false, clims=clims))
-        end
-    end
-    plt = plot(plots..., layout=(scale, nchannel), plot_title="First Layer", size=(1080, 960), margin=5Plots.mm)
-
-    if !isnothing(saveTo)
-        mkpath(dirname(saveTo))
-        savefig(plt, saveTo)
-    end
-    return plt
-end
-
-"""
-    plotFirstLayer2DAll(sf, origSig; saveTo=nothing, index=1, color=:grays)
-Function that plots all first layer gradient wavelets for a specific example signal `index` across space, along with the original signal. 
-The variable `index` specifies which example in the batch to plot, `sf` is the `ScatteredOut` object 
-containing the scattering transform results, `origSig` is the original input signal, and `saveTo` is the file path to save the plot.
-"""
-function plotFirstLayer2DAll(sf, origSig; saveTo=nothing, index=1, color=:grays, colorScaling=false)
-    global_min = min(minimum(sf[1][:,:,:,index]), minimum(origSig[:,:,1,index]))
-    global_max = max(maximum(sf[1][:,:,:,index]), maximum(origSig[:,:,1,index]))
-    clims = (global_min, global_max)
-
-    if colorScaling
-        space = visualizeFirstLayer2D(sf; color=color, index=index, clims=clims, colorScaling=false)
-        orig = heatmap(origSig[:,:,1,index], title="Original Signal", legend=false, axis=false, color=color, colorbar=false, clims=clims)
-    else
-        space = visualizeFirstLayer2D(sf; color=color, index=index)
-        orig = heatmap(origSig[:,:,1,index], title="Original Signal", legend=false, axis=false, color=color, colorbar=false)
-    end
-
-    l = Plots.@layout [a b{1.0w}]
-    plt = plot(space, orig, layout=l, size=(1280, 960), margin=5Plots.mm)
+    plt = plot(space, inputPlot; layout=Plots.@layout([a b{1.0w}]),
+        size=(1280, 960), margin=5Plots.mm)
     if !isnothing(saveTo)
         mkpath(dirname(saveTo))
         savefig(plt, saveTo)
@@ -635,16 +670,25 @@ function plotFirstLayer2DAll(sf, origSig; saveTo=nothing, index=1, color=:grays,
 end
 
 
+# =============================== Second layer ===============================
+
 """
-    plotSecondLayer2DSingleWavelet(j, sf, origSig; color=:grays, saveTo=nothing, index=1)
-The variable `j` specifies which wavelet results to plot from the second layer, `index` specifies which example in the batch to plot, 
-`sf` is the `ScatteredOut` object containing the scattering transform results, and `origSig` is the original input signal. 
+    plotSecondLayer2DSingleWavelet(firstLayerWaveletIndex, secondLayerWaveletIndex, sf,
+                                   inputSig; color=:grays, saveTo=nothing, index=1)
+
+One second-layer path beside the input signal. `firstLayerWaveletIndex` and 
+`secondLayerWaveletIndex` name the path; `index` selects the batch member. 
 """
-function plotSecondLayer2DSingleWavelet(firstLayerWaveletIndex, secondLayerWaveletIndex, sf, origSig; color=:grays, saveTo=nothing, index=1)
-    space = heatmap(sf[2][:,:,secondLayerWaveletIndex,firstLayerWaveletIndex,index], title="Second Layer - Path $firstLayerWaveletIndex -> $secondLayerWaveletIndex", legend=false, axis=false, color=color)
-    orig = heatmap(origSig[:,:,1,index], title="Original Signal", legend=false, axis=false, color=color)
-    l = Plots.@layout [a b]
-    plt = plot(space, orig, layout=l, size=(1280, 720), margin=5Plots.mm)
+function plotSecondLayer2DSingleWavelet(firstLayerWaveletIndex, secondLayerWaveletIndex,
+    sf, inputSig; color=:grays, saveTo=nothing, index=1)
+
+    space = heatmap(sf[2][:, :, secondLayerWaveletIndex, firstLayerWaveletIndex, index],
+        title="Second Layer - Path $firstLayerWaveletIndex -> $secondLayerWaveletIndex",
+        legend=false, axis=false, color=color)
+    inputPlot = heatmap(inputSig[:, :, 1, index], title="Input Signal", legend=false,
+        axis=false, color=color)
+    plt = plot(space, inputPlot; layout=Plots.@layout([a b]), size=(1280, 720),
+        margin=5Plots.mm)
     if !isnothing(saveTo)
         mkpath(dirname(saveTo))
         savefig(plt, saveTo)
@@ -653,107 +697,93 @@ function plotSecondLayer2DSingleWavelet(firstLayerWaveletIndex, secondLayerWavel
 end
 
 """
-    visualizeSecondLayer2D(sf; color=:grays, index=1)
-Function that creates a grid of heatmaps visualizing all the second layer gradient wavelets across space for a specified example index. 
-The variable `sf` is the `ScatteredOut` object containing the scattering transform results, `index` specifies which example in the batch to plot, and `color` sets the color gradient for the heatmaps. 
-The function organizes the heatmaps in a grid format, where each row corresponds to a different scale of the second layer wavelets, and each column corresponds to a different channel (e.g., real and imaginary parts). 
+    visualizeSecondLayer2D(sf; color=:grays, index=1, clims=nothing, colorScaling=true,
+                           nchannel=3, kwargs...)
+
+Grid of every second-layer path for batch member `index`: rows are
+`(layer-2 scale, component)`, columns are `(layer-1 scale, component)`.
+
+Column headings on the top row give the layer-1 component. `colorScaling=true` applies 
+one set of limits to every panel.
+
+Returns the plot without saving; `kwargs...` reach the final `plot` call.
 """
-function visualizeSecondLayer2D(sf; color=:grays, index=1, clims=nothing)
-    nchannel = 3
-    n_layer1 = size(sf[2], 4)
-    n_layer2 = size(sf[2], 3)
-    scale_layer1 = Int(n_layer1 / nchannel)
-    scale_layer2 = Int(n_layer2 / nchannel)
+function visualizeSecondLayer2D(sf; color=:grays, index=1, clims=nothing,
+    colorScaling=true, nchannel=3, kwargs...)
 
-    clims = isnothing(clims) ? (minimum(sf[2][:,:,:,:,index]), maximum(sf[2][:,:,:,:,index])) : clims
+    nLayer1 = size(sf[2], 4)
+    nLayer2 = size(sf[2], 3)
+    scale1 = _channelScales(nLayer1, nchannel, "the second layer's layer-1 axis")
+    scale2 = _channelScales(nLayer2, nchannel, "the second layer's layer-2 axis")
+
+    clims = isnothing(clims) ? (minimum(sf[2][:, :, :, :, index]),
+                                maximum(sf[2][:, :, :, :, index])) : clims
+
+    colTitles = ("(1,:)", "(i,:)", "(j,:)")
+    rowTitles = ("(:,1)", "(:,i)", "(:,j)")
+
     plots = []
-
-    col_titles = ["(1,:)", "(i,:)", "(j,:)"]
-    row_titles = ["(:,1)", "(:,i)", "(:,j)"]
-
-    for scal2 = 1:scale_layer2
-        for k = 1:nchannel
-            for scal1 = 1:scale_layer1
-                for j = 1:nchannel
-                    o = sf[2][:, :, k + nchannel*(scal2-1), j + nchannel*(scal1-1), index]
-
-                    is_top_row    = (scal2 == 1) && (k == 1)
-                    is_left_col   = (scal1 == 1) && (j == 1)
-                    is_right_col  = (scal1 == scale_layer1) && (j == nchannel)
-                    is_bottom_row = (scal2 == scale_layer2) && (k == nchannel)
-
-                    title_str  = is_top_row  ? col_titles[j]   : ""
-                    ylabel_str = is_left_col ? string(scal2)   : ""
-                    xlabel_str = is_bottom_row ? string(scal1) : ""
-
-                    hm = heatmap(o, color=color, axis=false, legend=false,
-                                 title=title_str, ylabel=ylabel_str, xlabel=xlabel_str, clims=clims)
-                    if is_right_col
-                        annotate!(hm, [(size(o,2)*1.15, size(o,1)/2, 
-                                       Plots.text(row_titles[k], 8, :left, :black))])
-                    end
-                    push!(plots, hm)
-                end
-            end
-        end
+    for scal2 = 1:scale2, k = 1:nchannel, scal1 = 1:scale1, j = 1:nchannel
+        o = sf[2][:, :, k + nchannel * (scal2 - 1), j + nchannel * (scal1 - 1), index]
+        attrs = Dict{Symbol,Any}(:color => color, :axis => false, :legend => false)
+        (scal2 == 1 && k == 1) && (attrs[:title] = colTitles[min(j, 3)])
+        (scal1 == 1 && j == 1) && (attrs[:ylabel] = "$scal2 $(rowTitles[min(k, 3)])")
+        (scal2 == scale2 && k == nchannel) && (attrs[:xlabel] = string(scal1))
+        colorScaling && (attrs[:clims] = clims)
+        push!(plots, heatmap(o; attrs...))
     end
-
-    total_rows = n_layer2
-    total_cols = n_layer1
-    return plot(plots..., layout=(total_rows, total_cols), margin=2Plots.mm, size=(2000, 2200))
+    #=  Push order has (scal1, j) varying fastest, so each row holds nLayer1 panels and
+        the layout matches. Attributes merged so a caller's `size` or `margin` coming
+        through kwargs does not collide with the defaults. =#
+    finalAttrs = Dict{Symbol,Any}(:layout => (nLayer2, nLayer1), :margin => 2Plots.mm,
+                                  :size => (2000, 2200))
+    merge!(finalAttrs, Dict(kwargs))
+    return plot(plots...; finalAttrs...)
 end
 
 """
-    plotSecondLayer2D(sf; color=:grays, saveTo=nothing, index=1)
-Function that creates a grid of heatmaps visualizing all the second layer scattering transform results 
-at a specified example index. The variable `sf` is the `ScatteredOut` object, `saveTo` is the file path 
-to save the plot, `index` specifies which example in the batch to plot, and `color` sets the color gradient.
-The grid rows correspond to second layer scales/channels and columns to first layer scales/channels.
+    plotSecondLayer2D(sf; color=:grays, saveTo=nothing, index=1, clims=nothing,
+                      colorScaling=true, nchannel=3)
+
+[`visualizeSecondLayer2D`](@ref) with a title and saving.
 """
-function plotSecondLayer2D(sf; color=:grays, saveTo=nothing, index=1)
-    nchannel = 3
-    n_layer1 = size(sf[2], 4)
-    n_layer2 = size(sf[2], 3)
-    scale_layer1 = Int(n_layer1 / nchannel)
-    scale_layer2 = Int(n_layer2 / nchannel)
+function plotSecondLayer2D(sf; color=:grays, saveTo=nothing, index=1, clims=nothing,
+    colorScaling=true, nchannel=3)
 
-    clims = (minimum(sf[2][:,:,:,:,index]), maximum(sf[2][:,:,:,:,index]))
-    plots = []
-
-    col_titles = ["(1,:)", "(i,:)", "(j,:)"]
-    row_titles = ["(:,1)", "(:,i)", "(:,j)"]
-
-    for scal2 = 1:scale_layer2
-        for k = 1:nchannel
-            for scal1 = 1:scale_layer1
-                for j = 1:nchannel
-                    o = sf[2][:, :, k + nchannel*(scal2-1), j + nchannel*(scal1-1), index]
-
-                    is_top_row    = (scal2 == 1) && (k == 1)
-                    is_left_col   = (scal1 == 1) && (j == 1)
-                    is_right_col  = (scal1 == scale_layer1) && (j == nchannel)
-                    is_bottom_row = (scal2 == scale_layer2) && (k == nchannel)
-
-                    title_str  = is_top_row  ? col_titles[j]   : ""
-                    ylabel_str = is_left_col ? string(scal2)   : ""
-                    xlabel_str = is_bottom_row ? string(scal1) : ""
-
-                    hm = heatmap(o, color=color, axis=false, legend=false,
-                                 title=title_str, ylabel=ylabel_str, xlabel=xlabel_str, clims=clims)
-                    if is_right_col
-                        annotate!(hm, [(size(o,2)*1.15, size(o,1)/2, 
-                                       Plots.text(row_titles[k], 8, :left, :black))])
-                    end
-                    push!(plots, hm)
-                end
-            end
-        end
+    plt = visualizeSecondLayer2D(sf; color=color, index=index, clims=clims,
+        colorScaling=colorScaling, nchannel=nchannel,
+        plot_title="Second Layer", dpi=150)
+    if !isnothing(saveTo)
+        mkpath(dirname(saveTo))
+        savefig(plt, saveTo)
     end
+    return plt
+end
 
-    total_rows = n_layer2
-    total_cols = n_layer1
-    plt = plot(plots..., layout=(total_rows, total_cols), plot_title="Second Layer", 
-               size=(2000, 2200), margin=2Plots.mm, dpi=150)
+"""
+    plotSecondLayer2DAll(sf, inputSig; saveTo=nothing, index=1, color=:grays,
+                         colorScaling=false, nchannel=3)
+
+The second-layer grid beside the input signal, the counterpart of [`plotFirstLayer2DAll`](@ref).
+
+The input panel is given a narrow column, since the grid is `nLayer2 x nLayer1` panels and
+would otherwise be squeezed.
+"""
+function plotSecondLayer2DAll(sf, inputSig; saveTo=nothing, index=1, color=:grays,
+    colorScaling=false, nchannel=3)
+
+    clims = (min(minimum(sf[2][:, :, :, :, index]), minimum(inputSig[:, :, 1, index])),
+             max(maximum(sf[2][:, :, :, :, index]), maximum(inputSig[:, :, 1, index])))
+
+    space = visualizeSecondLayer2D(sf; color=color, index=index, nchannel=nchannel,
+        clims=colorScaling ? clims : nothing, colorScaling=true)
+    inputAttrs = Dict{Symbol,Any}(:title => "Input Signal", :legend => false,
+                                  :axis => false, :color => color, :colorbar => false)
+    colorScaling && (inputAttrs[:clims] = clims)
+    inputPlot = heatmap(inputSig[:, :, 1, index]; inputAttrs...)
+
+    plt = plot(space, inputPlot; layout=Plots.@layout([a{0.82w} b]),
+        size=(2400, 2200), margin=2Plots.mm, dpi=150)
     if !isnothing(saveTo)
         mkpath(dirname(saveTo))
         savefig(plt, saveTo)

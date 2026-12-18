@@ -3,7 +3,7 @@ ENV["GKSwstype"] = "100"
 ENV["LINES"] = "9"
 ENV["COLUMNS"] = "60"
 using Documenter, ScatteringTransform, Plots
-mkpath("docs/src/figures")
+mkpath(joinpath(@__DIR__, "src", "figures"))
 const ScatteringPlotsExt = Base.get_extension(ScatteringTransform, :ScatteringPlotsExt)
 
 makedocs(
@@ -16,6 +16,7 @@ makedocs(
     # This ignores the ContinuousWavelets warnings during doctests
     doctestfilters = [
         r"┌ Warning:.*\n│.*\n└ @ ContinuousWavelets.*\n?"s,
+        r"(?<=\d\.\d{3})\d+",
     ],
     pages = Any[
          "Home" => "index.md",
@@ -33,5 +34,7 @@ makedocs(
 )
 
 deploydocs(;
-    repo="github.com/BoundaryValueProblems/ScatteringTransform.jl.git"
+    repo = "github.com/BoundaryValueProblems/ScatteringTransform.jl.git",
+    devbranch = "master",
+    push_preview = true,
 )

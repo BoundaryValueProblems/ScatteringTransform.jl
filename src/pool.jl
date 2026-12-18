@@ -91,9 +91,10 @@ function (r::RationPool)(x::AbstractArray{<:Any,N}) where {N}
     ax = axes(partial)
     if N <= Nneed
         endAxes = ax[Nd+Nneed-N+1:end] # grab the stuff after extraDims
-        return partial[address..., extraDims..., endAxes...]
+        return @inbounds partial[address..., extraDims..., endAxes...]
     else
-        return reshape(partial[address..., extraDims..., ax[Nd+3:end]...], (length.(address)..., size(x)[Nd+1:end]...))
+        return reshape((@inbounds partial[address..., extraDims..., ax[Nd+3:end]...]),
+                       (length.(address)..., size(x)[Nd+1:end]...))
     end
 end
 
